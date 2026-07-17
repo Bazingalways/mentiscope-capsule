@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 from dataclasses import replace
 from typing import Any, cast
-from uuid import uuid4
+import uuid
 
 from .config import AppConfig, DEFAULT_CONFIG
 from .models import BorderStyle, FillStyle, Position, Symbol, SymbolSize
@@ -58,7 +58,7 @@ class SymbolGenerator:
             raise ValueError(f"Unsupported symbol attributes: {sorted(unknown)}")
         return cast(
             Symbol,
-            replace(cast(Any, symbol), symbol_id=f"symbol_{uuid4().hex}", **changes),
+            replace(cast(Any, symbol), symbol_id=f"symbol_{uuid.uuid4().hex}", **changes),
         )
 
     @staticmethod

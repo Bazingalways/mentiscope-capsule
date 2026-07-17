@@ -9,7 +9,8 @@ export class ReportService {
     studentName: string,
     studentAge: number,
     studentGender: string,
-    moduleScores: { [moduleId: string]: number }
+    moduleScores: { [moduleId: string]: number },
+    moduleMetrics?: Record<string, any>
   ): CognitiveReport {
     const keys = Object.keys(moduleScores);
     const sum = keys.reduce((acc, k) => acc + moduleScores[k], 0);
@@ -83,6 +84,7 @@ export class ReportService {
       durationMinutes: 24, // Simulated average time
       overallScore: average,
       moduleScores,
+      moduleMetrics,
       strengths,
       weaknesses,
       recommendations,

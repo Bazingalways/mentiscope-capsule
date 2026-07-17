@@ -48,55 +48,58 @@ export const QUESTIONS_DATA: { [moduleId: string]: Question[] } = {
       type: "choice"
     }
   ],
-  gsm: [
+  // "gsm" previously had a client-side mock question bank here. It has been
+  // removed: the module is now backed by the real CSR FastAPI microservice
+  // (see services/modules/gsm.ts), which returns live questions from
+  // /api/modules/csr/start and /answer — mirroring how "processing-speed"
+  // has no static entry in this file either.
+  gf: [
     {
-      id: "gsm-1",
-      text: "Repeat the sequence in the correct order.",
-      story: "Working Memory (Digit Span Forward): Listen or watch carefully. Remember this sequence of digits.",
-      sequence: [4, 8, 2, 9, 1],
-      type: "memory-span",
-      correctAnswer: "48291",
-      hint: "Type the numbers exactly as they appeared: Four, Eight, Two, Nine, One."
+      id: "gf-1",
+      text: "Find the missing piece that completes the 3x3 matrix logic.",
+      story: "Raven's Progressive Matrix: Column-wise, shapes add together, overlapping lines disappear (XOR gate logic).",
+      options: ["Cross within a circle", "Square within a triangle", "Plain Circle", "Double crossed lines"],
+      correctAnswer: "Cross within a circle",
+      hint: "Superimpose column 1 onto column 2 and cancel out identical strokes.",
+      type: "choice"
     },
     {
-      id: "gsm-2",
-      text: "Repeat the sequence in REVERSE order.",
-      story: "Working Memory (Digit Span Backward): Reverse processing forces active storage manipulation.",
-      sequence: [3, 7, 5, 1, 8],
-      type: "memory-span",
-      correctAnswer: "81573",
-      hint: "Take the sequence 3, 7, 5, 1, 8 and type it backwards."
+      id: "gf-2",
+      text: "Choose the pair that shares the identical logical relation as: CRUCIBLE : METAL",
+      story: "Analogical Reasoning: Identify abstract structural relationships.",
+      options: ["Oven : Bread", "Forest : Tree", "Envelope : Letter", "Acre : Land"],
+      correctAnswer: "Oven : Bread",
+      hint: "A crucible is a vessel used to refine and transform metal; an oven is a container used to bake and transform bread.",
+      type: "choice"
     },
     {
-      id: "gsm-3",
-      text: "Remember and repeat this mixed alpha-numeric span in ascending order.",
-      story: "Alpha-Numeric Span Sort: Sort numbers first, then letters in alphabetical order.",
-      sequence: ["B", 5, "A", 2, "C", 8],
-      type: "memory-span",
-      correctAnswer: "258ABC",
-      hint: "Order numbers first (2, 5, 8) then letters (A, B, C)."
+      id: "gf-3",
+      text: "A is the father of B. C is the daughter of B. D is the brother of C. What is the relation of A to D?",
+      story: "Relational Mapping: Construct a structural kinship chart.",
+      options: ["Grandfather", "Grandmother", "Father", "Uncle"],
+      correctAnswer: "Grandfather",
+      hint: "Since A is the father of B, and D is B's son, A is D's grandfather.",
+      type: "choice"
     },
     {
-      id: "gsm-4",
-      text: "Look at the pattern grid. Which coordinates contained the highlighted cells?",
-      story: "Visual-Spatial Working Memory: Remember active cells on a 4x4 matrix.",
-      gridSize: 4,
-      activeGridCells: [2, 7, 13],
-      type: "grid-pattern",
-      correctAnswer: "2,7,13",
-      hint: "Remember the row/column indices (zero-indexed: top-left is 0, bottom-right is 15)."
+      id: "gf-4",
+      text: "Look at the sequence: 2, 6, 12, 20, 30. What is the next number?",
+      story: "Numerical Induction: Infer the generative formula.",
+      options: ["40", "42", "44", "46"],
+      correctAnswer: "42",
+      hint: "Look at the differences: +4, +6, +8, +10. The next difference should be +12.",
+      type: "choice"
     },
     {
-      id: "gsm-5",
-      text: "Enter the sum of the first digit and the last digit from this sequence: 7, 2, 9, 4, 3",
-      story: "Active Arithmetic Memory: Hold the sequence while performing an arithmetic operation.",
-      sequence: [7, 2, 9, 4, 3],
-      options: ["9", "10", "11", "12"],
-      correctAnswer: "10",
-      hint: "Add the first digit (7) and the last digit (3)."
+      id: "gf-5",
+      text: "In a certain code, COGNITIVE is written as EQIPKVKXG. How is MENTISCOPE written?",
+      story: "Inductive Rule Discovery: Deduce the shift cipher code.",
+      options: ["OGPVKUEQRG", "OGPVISCORG", "NFOUJTDQPF", "PHOVKUEQRE"],
+      correctAnswer: "OGPVKUEQRG",
+      hint: "Each letter is shifted by +2 positions in the alphabet (C->E, O->Q, etc.).",
+      type: "choice"
     }
   ],
-  gf: [],
   attention: [
     {
       id: "attn-1",
@@ -251,53 +254,6 @@ export const QUESTIONS_DATA: { [moduleId: string]: Question[] } = {
       ],
       correctAnswer: "Check system logs to isolate the error root cause",
       hint: "Diagnostic visibility (logs) must precede destructive action (rebooting) or corrective work.",
-      type: "choice"
-    }
-  ],
-  "processing-speed": [
-    {
-      id: "speed-1",
-      text: "Does this pair match exactly?  '84930129' and '84930129'",
-      story: "Perceptual Speed & Matching: Identify identical digit streams as fast as possible.",
-      options: ["Match", "Mismatch"],
-      correctAnswer: "Match",
-      hint: "Verify letter by letter: 8-4-9-3-0-1-2-9.",
-      type: "speed-match"
-    },
-    {
-      id: "speed-2",
-      text: "Does this pair match exactly?  'XgYt78pL' and 'XgYt78p1'",
-      story: "Perceptual Speed & Matching: Rapid verification of alphanumeric streams.",
-      options: ["Match", "Mismatch"],
-      correctAnswer: "Mismatch",
-      hint: "Look at the very last character: 'L' vs '1'. They do not match.",
-      type: "speed-match"
-    },
-    {
-      id: "speed-3",
-      text: "Quick Calculation: 14 + 27 = ?",
-      story: "Rapid Mental Calculation: Solve simple arithmetic in minimal time.",
-      options: ["31", "41", "43", "51"],
-      correctAnswer: "41",
-      hint: "10 + 20 is 30. 4 + 7 is 11. 30 + 11 = 41.",
-      type: "choice"
-    },
-    {
-      id: "speed-4",
-      text: "Does this pair match exactly? 'Mentiscope' and 'Ment1scope'",
-      story: "Perceptual Scanning: Spot subtle orthographic differences.",
-      options: ["Match", "Mismatch"],
-      correctAnswer: "Mismatch",
-      hint: "The first one uses 'i', while the second one uses the number '1'.",
-      type: "speed-match"
-    },
-    {
-      id: "speed-5",
-      text: "Quick Comparison: If Triangle = 3, Square = 4, Circle = 5, what is (Triangle + Circle) - Square?",
-      story: "Rapid Symbol-Value substitution.",
-      options: ["3", "4", "5", "6"],
-      correctAnswer: "4",
-      hint: "(3 + 5) - 4 = 8 - 4 = 4.",
       type: "choice"
     }
   ]

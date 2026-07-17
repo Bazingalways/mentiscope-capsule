@@ -1,10 +1,23 @@
-import { AssessmentSession, AnswerPayload, ModuleConfig } from "../../types";
+import { AssessmentSession, AnswerPayload, ModuleConfig, Question } from "../../types";
 import { MODULE_CONFIGS } from "../../config/moduleConfig";
 import { QUESTIONS_DATA } from "../../config/questionsData";
+import { ProcessingSpeedService } from "../modules/processingSpeed";
+import { GSMService } from "../modules/gsm";
+import { GFService } from "../modules/gf";
 
 const SESSION_STORAGE_KEY = "mentiscope_assessment_session";
 
 export class AssessmentService {
+  private static viewingSession: AssessmentSession | null = null;
+
+  static setViewingSession(session: AssessmentSession | null): void {
+    this.viewingSession = session;
+  }
+
+  static getViewingSession(): AssessmentSession | null {
+    return this.viewingSession;
+  }
+
   /**
    * Initialises or retrieves the active assessment session.
    */
@@ -54,91 +67,102 @@ export class AssessmentService {
     localStorage.removeItem(SESSION_STORAGE_KEY);
   }
 
-  static setViewingSession(session: AssessmentSession | null): void {
-    if (session) {
-      localStorage.setItem("mentiscope_viewing_session", JSON.stringify(session));
-    } else {
-      localStorage.removeItem("mentiscope_viewing_session");
-    }
+  /**
+   * Simulates calling POST /start on the specific module endpoint.
+   */
+  static async startModule(moduleId: string, sessionId: string, studentId?: string): Promise<{ status: string; totalQuestions: number; question?: Question; questions?: Question[]; seed?: number }> {
+    if (moduleId === "processing-speed") return ProcessingSpeedService.start(sessionId, studentId);
+    if (moduleId === "gsm") return GSMService.start(sessionId, studentId);
+    if (moduleId === "gf") return GFService.start(sessionId, studentId);
+    console.log(`[API Call] POST /modules/${moduleId}/start | Session: ${sessionId}`);
+    // Simulate minor network delay
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    
+    const questions = QUESTIONS_DATA[moduleId] || [];
+    return {
+      status: "success",
+      totalQuestions: questions.length
+    };
   }
 
-  static getViewingSession(): AssessmentSession | null {
-    const saved = localStorage.getItem("mentiscope_viewing_session");
-    if (!saved) return null;
-    try {
-      return JSON.parse(saved) as AssessmentSession;
-    } catch {
-      return null;
-    }
-  }
-
-  static async startModule(moduleId: string, sessionId: string): Promise<{ status: string; totalQuestions: number; questions?: any[]; question?: any; seed?: number }> {
-    console.log(`[API Call] POST /api/modules/${moduleId}/start | Session: ${sessionId}`);
-    try {
-      const res = await fetch(`/api/modules/${moduleId}/start`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId })
-      });
-      if (!res.ok) throw new Error(`API returned ${res.status}`);
-      return await res.json();
-    } catch (e) {
-      console.error(e);
-      const questions = QUESTIONS_DATA[moduleId] || [];
-      return {
-        status: "success",
-        totalQuestions: questions.length,
-        questions
-      };
-    }
-  }
-
+  /**
+   * Simulates calling POST /answer on the specific module endpoint.
+   */
   static async submitAnswer(
-    moduleId: string,
-    sessionId: string,
+    moduleId: string, 
+    sessionId: string, 
     payload: AnswerPayload
-  ): Promise<{ status: string; isCorrect: boolean; feedback?: string; nextQuestion?: any }> {
-    console.log(`[API Call] POST /api/modules/${moduleId}/answer | Session: ${sessionId}`, payload);
-    try {
-      const res = await fetch(`/api/modules/${moduleId}/answer`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ 
-          sessionId, 
-          answerPayload: payload
-        })
-      });
-      if (!res.ok) throw new Error(`API returned ${res.status}`);
-      return await res.json();
-    } catch (e) {
-      console.error(e);
-      return { status: "error", isCorrect: false, feedback: "Network error" };
+  ): Promise<{ status: string; isCorrect: boolean; feedback?: string; nextQuestion?: Question }> {
+    if (moduleId === "processing-speed") return ProcessingSpeedService.answer(sessionId, payload);
+    if (moduleId === "gsm") return GSMService.answer(sessionId, payload);
+    if (moduleId === "gf") return GFService.answer(sessionId, payload);
+    console.log(`[API Call] POST /modules/${moduleId}/answer | Session: ${sessionId}`, payload);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    const questions = QUESTIONS_DATA[moduleId] || [];
+    const question = questions.find(q => q.id === payload.questionId);
+    
+    const isCorrect = question 
+      ? question.correctAnswer?.toLowerCase().trim() === payload.answer.toLowerCase().trim()
+      : false;
+
+    let feedbackStr = isCorrect ? "Correct answer!" : `Incorrect. The correct answer was: ${question?.correctAnswer}`;
+    
+    if (!isCorrect && question && question.options) {
+      const correctIdx = question.options.findIndex(opt => opt.toLowerCase().trim() === question.correctAnswer?.toLowerCase().trim());
+      if (correctIdx >= 0) {
+        const letter = String.fromCharCode(65 + correctIdx);
+        feedbackStr = `Incorrect. The correct option is ${letter}`;
+      }
     }
+
+    return {
+      status: "success",
+      isCorrect,
+      feedback: feedbackStr
+    };
   }
 
-  static async finishModule(moduleId: string, sessionId: string, answers: any[], seed?: number): Promise<{ status: string, scorePercentage: number, metrics?: any, analytics?: any }> {
-    console.log(`[API Call] POST /api/modules/${moduleId}/finish | Session: ${sessionId} with ${answers.length} answers`);
-    try {
-      const res = await fetch(`/api/modules/${moduleId}/finish`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, answers, seed })
-      });
-      const data = await res.json();
-      if (data.status === "error") {
-        return { status: "error", scorePercentage: 0 };
+  /**
+   * Simulates calling POST /finish on the specific module endpoint.
+   */
+  static async finishModule(
+    moduleId: string, 
+    sessionId: string, 
+    answers: AnswerPayload[],
+    seed?: number
+  ): Promise<{ status: string; scorePercentage: number; analytics?: any; metrics?: any }> {
+    if (moduleId === "processing-speed") return ProcessingSpeedService.finish(sessionId, answers);
+    if (moduleId === "gsm") return GSMService.finish(sessionId, answers);
+    if (moduleId === "gf") return GFService.finish(sessionId, answers);
+    console.log(`[API Call] POST /modules/${moduleId}/finish | Session: ${sessionId} with ${answers.length} answers`);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+
+    const questions = QUESTIONS_DATA[moduleId] || [];
+    let correctCount = 0;
+
+    answers.forEach(ans => {
+      const q = questions.find(item => item.id === ans.questionId);
+      if (q && q.correctAnswer?.toLowerCase().trim() === ans.answer.toLowerCase().trim()) {
+        correctCount++;
       }
-      return data;
-    } catch (e) {
-      console.error(e);
-      return { status: "error", scorePercentage: 0 };
-    }
+    });
+
+    const scorePercentage = questions.length > 0 ? Math.round((correctCount / questions.length) * 100) : 0;
+
+    return {
+      status: "success",
+      scorePercentage
+    };
   }
 
   /**
    * Simulates calling GET /result on the specific module endpoint.
    */
   static async getModuleResult(moduleId: string, sessionId: string): Promise<{ moduleId: string; score: number }> {
+    if (moduleId === "processing-speed") return ProcessingSpeedService.getResult(sessionId);
+    if (moduleId === "gsm") return GSMService.getResult(sessionId);
+    if (moduleId === "gf") return GFService.getResult(sessionId);
     console.log(`[API Call] GET /modules/${moduleId}/result | Session: ${sessionId}`);
     await new Promise((resolve) => setTimeout(resolve, 400));
 

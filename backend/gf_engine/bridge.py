@@ -15,7 +15,7 @@ import models
 def deterministic_uuid4():
     return uuid.UUID(int=random.getrandbits(128))
 
-models.uuid4 = deterministic_uuid4
+uuid.uuid4 = deterministic_uuid4
 
 def generate_questions():
     try:

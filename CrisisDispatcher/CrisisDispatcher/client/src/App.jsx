@@ -36,39 +36,12 @@ export default function App() {
         <BrowserRouter>
           <Suspense fallback={<PageLoader />}>
             <Routes>
-              {/* Public routes */}
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-
-              {/* Student routes */}
-              <Route
-                element={
-                  <ProtectedRoute roles={['student']}>
-                    <AppLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route path="/dashboard" element={<StudentDashboard />} />
-                <Route path="/assessment" element={<AssessmentPage />} />
-                <Route path="/results" element={<ResultsPage />} />
-              </Route>
-
-              {/* Admin routes */}
-              <Route
-                element={
-                  <ProtectedRoute roles={['admin']}>
-                    <AppLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route path="/admin" element={<AdminDashboard />} />
-                <Route path="/admin/students" element={<StudentsPage />} />
-                <Route path="/admin/events" element={<EventLogsPage />} />
-                <Route path="/admin/analytics" element={<AnalyticsPage />} />
-              </Route>
-
+              {/* Mentiscope Integration: Directly serve AssessmentPage as root */}
+              <Route path="/" element={<AssessmentPage />} />
+              <Route path="/results" element={<ResultsPage />} />
+              
               {/* Catch-all */}
-              <Route path="*" element={<Navigate to="/login" replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
         </BrowserRouter>

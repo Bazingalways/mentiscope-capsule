@@ -84,6 +84,7 @@ export interface CognitiveReport {
   durationMinutes: number;
   overallScore: number; // 0-100 scale
   moduleScores: { [moduleId: string]: number }; // percentage 0-100
+  moduleMetrics?: Record<string, any>;
   strengths: string[];
   weaknesses: string[];
   recommendations: string[];

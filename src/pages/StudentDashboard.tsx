@@ -143,6 +143,7 @@ export default function StudentDashboard({ user, onNavigate, onStartAssessment }
               {MODULE_CONFIGS.map((mod, index) => {
                 const isCompleted = session && session.moduleScores[mod.id] !== undefined;
                 const isCurrent = session && index === session.currentModuleIndex && isSessionOngoing;
+                const metrics = session?.moduleMetrics?.[mod.id]?.data || session?.moduleMetrics?.[mod.id];
                 
                 return (
                   <React.Fragment key={mod.id}>
@@ -179,69 +180,121 @@ export default function StudentDashboard({ user, onNavigate, onStartAssessment }
                         {isCompleted ? "Done" : isCurrent ? "Active" : "Start"}
                       </span>
                     </button>
-                    {isCompleted && session.moduleMetrics?.[mod.id] && (
+                    {isCompleted && metrics && (
                       <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 ml-4 mb-2 shadow-inner">
                         <h4 className="text-xs font-bold text-slate-800 mb-2 flex items-center gap-1">
                           <BarChart2 className="h-3.5 w-3.5 text-blue-600" />
                           Module Telemetry
                         </h4>
                         <div className="grid grid-cols-2 gap-3 text-[11px]">
-                          {session.moduleMetrics[mod.id].score?.percentile && (
+                          {metrics.score?.percentile && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Percentile Rank</span>
-                              <span className="font-bold text-blue-700">{session.moduleMetrics[mod.id].score.percentile}th</span>
+                              <span className="font-bold text-blue-700">{metrics.score.percentile}th</span>
                             </div>
                           )}
-                          {session.moduleMetrics[mod.id].analytics?.reasoning_efficiency !== undefined && (
+                          {metrics.analytics?.reasoning_efficiency !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Reasoning Efficiency</span>
-                              <span className="font-bold text-blue-700">{Math.round(session.moduleMetrics[mod.id].analytics.reasoning_efficiency * 100)}%</span>
+                              <span className="font-bold text-blue-700">{Math.round(metrics.analytics.reasoning_efficiency * 100)}%</span>
                             </div>
                           )}
-                          {session.moduleMetrics[mod.id].analytics?.rule_discovery_time_seconds !== undefined && (
+                          {metrics.analytics?.rule_discovery_time_seconds !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Discovery Time</span>
-                              <span className="font-bold text-blue-700">{session.moduleMetrics[mod.id].analytics.rule_discovery_time_seconds}s avg</span>
+                              <span className="font-bold text-blue-700">{metrics.analytics.rule_discovery_time_seconds}s avg</span>
                             </div>
                           )}
-                          {session.moduleMetrics[mod.id].analytics?.strategy_shifts !== undefined && (
+                          {metrics.analytics?.strategy_shifts !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Strategy Shifts</span>
-                              <span className="font-bold text-blue-700">{session.moduleMetrics[mod.id].analytics.strategy_shifts}</span>
+                              <span className="font-bold text-blue-700">{metrics.analytics.strategy_shifts}</span>
+                            </div>
+                          )}
+                          
+                          {/* Working Memory / CSR Metrics */}
+                          {metrics.sub_scores?.auditory_memory !== undefined && (
+                            <div className="bg-white p-2 rounded border border-slate-100">
+                              <span className="text-slate-500 block">Auditory Memory</span>
+                              <span className="font-bold text-blue-700">{metrics.sub_scores.auditory_memory}%</span>
+                            </div>
+                          )}
+                          {metrics.sub_scores?.visual_memory !== undefined && (
+                            <div className="bg-white p-2 rounded border border-slate-100">
+                              <span className="text-slate-500 block">Visual Memory</span>
+                              <span className="font-bold text-blue-700">{metrics.sub_scores.visual_memory}%</span>
+                            </div>
+                          )}
+                          {metrics.sub_scores?.interference_resistance !== undefined && (
+                            <div className="bg-white p-2 rounded border border-slate-100">
+                              <span className="text-slate-500 block">Interference Resistance</span>
+                              <span className="font-bold text-blue-700">{metrics.sub_scores.interference_resistance}%</span>
+                            </div>
+                          )}
+                          {metrics.sub_scores?.sequential_recall !== undefined && (
+                            <div className="bg-white p-2 rounded border border-slate-100">
+                              <span className="text-slate-500 block">Sequential Recall</span>
+                              <span className="font-bold text-blue-700">{metrics.sub_scores.sequential_recall}%</span>
                             </div>
                           )}
                           
                           {/* Processing Speed Metrics */}
-                          {session.moduleMetrics[mod.id].correct_responses !== undefined && (
+                          {metrics.correct_responses !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Correct Responses</span>
-                              <span className="font-bold text-emerald-600">{session.moduleMetrics[mod.id].correct_responses} / 20</span>
+                              <span className="font-bold text-emerald-600">{metrics.correct_responses} / 20</span>
                             </div>
                           )}
-                          {session.moduleMetrics[mod.id].commission_errors !== undefined && (
+                          {metrics.commission_errors !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Commission Errors</span>
-                              <span className="font-bold text-rose-600">{session.moduleMetrics[mod.id].commission_errors}</span>
+                              <span className="font-bold text-rose-600">{metrics.commission_errors}</span>
                             </div>
                           )}
-                          {session.moduleMetrics[mod.id].average_reaction_time_ms !== undefined && (
+                          {metrics.average_reaction_time_ms !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Avg Reaction Time</span>
-                              <span className="font-bold text-blue-700">{Math.round(session.moduleMetrics[mod.id].average_reaction_time_ms)} ms</span>
+                              <span className="font-bold text-blue-700">{Math.round(metrics.average_reaction_time_ms)} ms</span>
                             </div>
                           )}
-                          {session.moduleMetrics[mod.id].speed_accuracy_tradeoff !== undefined && (
+                          {metrics.speed_accuracy_tradeoff !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Speed-Accuracy</span>
-                              <span className="font-bold text-violet-700">{Math.round(session.moduleMetrics[mod.id].speed_accuracy_tradeoff)}%</span>
+                              <span className="font-bold text-violet-700">{Math.round(metrics.speed_accuracy_tradeoff)}%</span>
+                            </div>
+                          )}
+
+                          {/* Crisis / Emotional Regulation Metrics */}
+                          {metrics.gameplayStats?.emergenciesHandled !== undefined && (
+                            <div className="bg-white p-2 rounded border border-slate-100">
+                              <span className="text-slate-500 block">Emergencies Handled</span>
+                              <span className="font-bold text-emerald-600">{metrics.gameplayStats.emergenciesHandled}</span>
+                            </div>
+                          )}
+                          {metrics.dimensions?.stressTolerance !== undefined && (
+                            <div className="bg-white p-2 rounded border border-slate-100">
+                              <span className="text-slate-500 block">Stress Tolerance</span>
+                              <span className="font-bold text-rose-600">{Math.round(metrics.dimensions.stressTolerance)} / 100</span>
+                            </div>
+                          )}
+                          {metrics.dimensions?.situationalAwareness !== undefined && (
+                            <div className="bg-white p-2 rounded border border-slate-100">
+                              <span className="text-slate-500 block">Situational Awareness</span>
+                              <span className="font-bold text-blue-700">{Math.round(metrics.dimensions.situationalAwareness)} / 100</span>
+                            </div>
+                          )}
+                          {metrics.dimensions?.cognitiveFlexibility !== undefined && (
+                            <div className="bg-white p-2 rounded border border-slate-100">
+                              <span className="text-slate-500 block">Cognitive Flexibility</span>
+                              <span className="font-bold text-amber-600">{Math.round(metrics.dimensions.cognitiveFlexibility)} / 100</span>
                             </div>
                           )}
                         </div>
-                        {session.moduleMetrics[mod.id].analytics?.recommendations?.length > 0 && (
+                        {metrics.analytics?.recommendations?.length > 0 && (
                           <div className="mt-3 bg-blue-50/50 p-2 rounded border border-blue-100">
                             <span className="text-[10px] font-bold text-blue-800 block mb-1">AI Coaching Recommendation</span>
                             <span className="text-[11px] text-blue-900 leading-tight">
-                              {session.moduleMetrics[mod.id].analytics.recommendations[0]}
+                              {metrics.analytics.recommendations[0]}
                             </span>
                           </div>
                         )}

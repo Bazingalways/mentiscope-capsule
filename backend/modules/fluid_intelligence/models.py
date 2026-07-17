@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from enum import Enum
 from types import MappingProxyType
 from typing import Any, Mapping, TypeAlias
-from uuid import uuid4
+import uuid
 
 
 JsonScalar: TypeAlias = str | int | float | bool | None
@@ -22,7 +22,7 @@ JsonValue: TypeAlias = JsonScalar | list["JsonValue"] | dict[str, "JsonValue"]
 def _identifier(prefix: str) -> str:
     """Return a compact, collision-resistant domain identifier."""
 
-    return f"{prefix}_{uuid4().hex}"
+    return f"{prefix}_{uuid.uuid4().hex}"
 
 
 def _utc_now() -> datetime:

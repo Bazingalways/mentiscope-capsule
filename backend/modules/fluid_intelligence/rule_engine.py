@@ -5,7 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import replace
 from typing import Any, Callable, ClassVar, Iterable, Mapping, cast
-from uuid import uuid4
+import uuid
 
 from .config import AppConfig, DEFAULT_CONFIG
 from .models import (
@@ -17,7 +17,7 @@ from .models import (
 def _new_symbol(symbol: Symbol, **changes: object) -> Symbol:
     return cast(
         Symbol,
-        replace(cast(Any, symbol), symbol_id=f"symbol_{uuid4().hex}", **changes),
+        replace(cast(Any, symbol), symbol_id=f"symbol_{uuid.uuid4().hex}", **changes),
     )
 
 

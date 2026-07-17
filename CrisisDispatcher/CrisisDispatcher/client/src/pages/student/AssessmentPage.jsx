@@ -344,9 +344,16 @@ export default function AssessmentPage() {
       // All modules complete — calculate score
       setCompleting(true);
       try {
-        await assessmentService.complete({ sessionId });
-        setCompleted(true);
+        const completeRes = await assessmentService.complete({ sessionId });
+        const payload = completeRes.data;
+        if (window.parent && window !== window.parent) {
+          window.parent.postMessage({
+            type: 'CRISIS_COMPLETED',
+            payload: payload
+          }, '*');
+        }
         message.success('Assessment completed! 🎉');
+        setCompleted(true);
       } catch (error) {
         message.error('Failed to complete assessment');
         console.error(error);

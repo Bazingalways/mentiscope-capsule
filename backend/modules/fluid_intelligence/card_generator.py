@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import replace
-from uuid import uuid4
+import uuid
 
 from .config import AppConfig, DEFAULT_CONFIG
 from .models import Card, Position, Symbol
@@ -30,7 +30,7 @@ class CardGenerator:
                 replace(
                     symbol,
                     position=Position((index + 1) / (symbol_count + 1), 0.5),
-                    symbol_id=f"symbol_{uuid4().hex}",
+                    symbol_id=f"symbol_{uuid.uuid4().hex}",
                 )
                 for index, symbol in enumerate(symbols)
             )
@@ -42,7 +42,7 @@ class CardGenerator:
 
         source = symbols if symbols is not None else card.symbols
         cloned = tuple(
-            replace(symbol, symbol_id=f"symbol_{uuid4().hex}")
+            replace(symbol, symbol_id=f"symbol_{uuid.uuid4().hex}")
             for symbol in source
         )
         return Card(cloned)

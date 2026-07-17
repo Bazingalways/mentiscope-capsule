@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 from dataclasses import replace
 from typing import Iterable
-from uuid import uuid4
+import uuid
 
 from .card_generator import CardGenerator
 from .config import AppConfig, DEFAULT_CONFIG
@@ -59,8 +59,8 @@ class DistractorGenerator:
             index = attempts % len(symbols)
             current = symbols[index]
             color = self.config.colors[(self.config.colors.index(current.color) + attempts) % len(self.config.colors)]
-            symbols[index] = replace(current, color=color, symbol_id=f"symbol_{uuid4().hex}")
-            card = Card(tuple(replace(s, symbol_id=f"symbol_{uuid4().hex}") for s in symbols))
+            symbols[index] = replace(current, color=color, symbol_id=f"symbol_{uuid.uuid4().hex}")
+            card = Card(tuple(replace(s, symbol_id=f"symbol_{uuid.uuid4().hex}") for s in symbols))
             fingerprint = _fingerprint(card)
             if fingerprint not in seen:
                 candidates.append(("Applied the inferred rule to the wrong symbol", card))
@@ -161,9 +161,20 @@ class AssessmentBuilder:
     def build(self) -> Assessment:
         if not self._levels:
             self.with_progression()
-        generator = PuzzleGenerator(self.config, self.seed)
-        metadata = AssessmentMetadata(self._title, self._version, generator_seed=self.seed)
-        return Assessment(metadata, tuple(generator.generate(level) for level in self._levels))
-
+            
+        import uuid
+        import random
+        original_uuid4 = uuid.uuid4
+        prng = random.Random(self.seed)
+        def deterministic_uuid4():
+            return uuid.UUID(int=prng.getrandbits(128))
+        uuid.uuid4 = deterministic_uuid4
+        
+        try:
+            generator = PuzzleGenerator(self.config, self.seed)
+            metadata = AssessmentMetadata(self._title, self._version, generator_seed=self.seed)
+            return Assessment(metadata, tuple(generator.generate(level) for level in self._levels))
+        finally:
+            uuid.uuid4 = original_uuid4
 
 __all__ = ["AssessmentBuilder", "DistractorGenerator", "PuzzleGenerator"]

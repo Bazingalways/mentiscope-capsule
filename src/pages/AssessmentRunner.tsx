@@ -71,7 +71,7 @@ export default function AssessmentRunner({ user, onNavigate, soundEnabled }: Ass
 
   // 2. Timer management
   useEffect(() => {
-    if (activeModule && !transitioningModule && timeLeft > 0) {
+    if (activeModule && !transitioningModule && timeLeft > 0 && activeModule.id !== "attention") {
       timerIntervalRef.current = setInterval(() => {
         setTimeLeft((prev) => {
           if (prev <= 1) {
@@ -87,6 +87,65 @@ export default function AssessmentRunner({ user, onNavigate, soundEnabled }: Ass
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
     };
   }, [activeModule, transitioningModule, timeLeft]);
+
+  // Listen for ASAT and Crisis iframe messages
+  useEffect(() => {
+    const handleMessage = async (event: MessageEvent) => {
+      if (event.data?.type === "ASAT_COMPLETED" || event.data?.type === "CRISIS_COMPLETED") {
+        if (!session || !activeModule) return;
+        
+        const payload = event.data.payload;
+        
+        const actualMetrics = payload.data || payload;
+        let res = { scorePercentage: actualMetrics.scores?.overall || actualMetrics.overallScore || 0 };
+        
+        if (activeModule.id !== "crisis") {
+          // Pass the ASAT detailed payload to the backend via answers
+          const moduleAnswers = [
+            { questionId: "asat_metrics", answer: JSON.stringify(actualMetrics), durationMs: 0 }
+          ];
+          setLoading(true);
+          res = await AssessmentService.finishModule(activeModule.id, session.sessionId, moduleAnswers, session.seed) as any;
+        }
+
+        const updatedSess = {
+          ...session,
+          moduleScores: {
+            ...session.moduleScores,
+            [activeModule.id]: actualMetrics.scores?.overall || actualMetrics.overallScore || res.scorePercentage || actualMetrics.score || 0
+          },
+          moduleMetrics: {
+            ...(session.moduleMetrics || {}),
+            [activeModule.id]: actualMetrics
+          },
+          currentModuleIndex: session.currentModuleIndex + 1,
+          currentQuestionIndex: 0
+        };
+
+        setSession(updatedSess);
+        AssessmentService.saveSession(updatedSess);
+
+        const allCompleted = MODULE_CONFIGS.every(m => updatedSess.moduleScores[m.id] !== undefined);
+        
+        const navigateNext = () => {
+          if (allCompleted) {
+            completeAssessmentSession(updatedSess);
+          } else {
+            onNavigate("dashboard");
+          }
+        };
+
+        if (activeModule.id === "crisis") {
+          setTimeout(navigateNext, 10000); // 10s delay to view results
+        } else {
+          navigateNext();
+        }
+      }
+    };
+
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, [session, activeModule, onNavigate]);
 
   // 2.1 Row-level timer for Stage 3 of Processing Speed module
   useEffect(() => {
@@ -131,42 +190,48 @@ export default function AssessmentRunner({ user, onNavigate, soundEnabled }: Ass
     setLoading(true);
     const mod = MODULE_CONFIGS[index];
     setActiveModule(mod);
-    setTimeLeft(mod.id === "processing-speed" || mod.id === "attention" ? 120 : 180); // shorter timers for speed tests
+    setTimeLeft(mod.id === "processing-speed" || mod.id === "attention" ? 120 : (mod.id === "crisis" ? 270 : 180)); // shorter timers for speed tests, longer for crisis
     
     // Call /start API
-    const startResponse = await AssessmentService.startModule(mod.id, currentSess.sessionId);
-    
-    const modQuestions = startResponse.question 
-      ? [startResponse.question] 
-      : (startResponse.questions && startResponse.questions.length > 0 
-          ? startResponse.questions 
-          : (QUESTIONS_DATA[mod.id] || []));
-    setQuestions(modQuestions);
-    setTotalQuestions(startResponse.totalQuestions || modQuestions.length);
-    
-    // Save seed if returned by API
-    if (startResponse.seed !== undefined) {
-      currentSess.seed = startResponse.seed;
-      AssessmentService.saveSession(currentSess);
-    }
+    try {
+      const startResponse = await AssessmentService.startModule(mod.id, currentSess.sessionId);
+      
+      const modQuestions = startResponse.question 
+        ? [startResponse.question] 
+        : (startResponse.questions && startResponse.questions.length > 0 
+            ? startResponse.questions 
+            : (QUESTIONS_DATA[mod.id] || []));
+      setQuestions(modQuestions);
+      setTotalQuestions(startResponse.totalQuestions || modQuestions.length);
+      
+      // Save seed if returned by API
+      if (startResponse.seed !== undefined) {
+        currentSess.seed = startResponse.seed;
+        AssessmentService.saveSession(currentSess);
+      }
 
-    // Resume at question index or reset
-    let qIndex = currentSess.currentQuestionIndex;
-    if (startResponse.question && qIndex > 0) {
-      // Dynamic modules do not support mid-way resuming via /start; reset to 0
-      qIndex = 0;
-      currentSess.currentQuestionIndex = 0;
-      setSession({ ...currentSess });
-      AssessmentService.saveSession(currentSess);
-    }
+      // Resume at question index or reset
+      let qIndex = currentSess.currentQuestionIndex;
+      if (startResponse.question && qIndex > 0) {
+        // Dynamic modules do not support mid-way resuming via /start; reset to 0
+        qIndex = 0;
+        currentSess.currentQuestionIndex = 0;
+        setSession({ ...currentSess });
+        AssessmentService.saveSession(currentSess);
+      }
 
-    if (qIndex < modQuestions.length) {
-      loadQuestion(modQuestions[qIndex]);
-    } else {
-      // Completed this module somehow, load next
-      transitionToNextModule(index + 1, currentSess);
+      if (qIndex < modQuestions.length) {
+        loadQuestion(modQuestions[qIndex]);
+      } else {
+        // Completed this module somehow, load next
+        transitionToNextModule(index + 1, currentSess);
+      }
+    } catch (error) {
+      console.error("Failed to start module:", error);
+      alert("Failed to start module. Please refresh the page and try again.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   // 4. Load a question
@@ -494,11 +559,12 @@ export default function AssessmentRunner({ user, onNavigate, soundEnabled }: Ass
     );
   }
 
-  if (!activeModule || !currentQuestion || !session) return null;
+  if (!activeModule || !session) return null;
+  if (!currentQuestion && activeModule.id !== "crisis") return null;
 
   const currentQIndex = session.currentQuestionIndex;
   const totalQs = totalQuestions;
-  const questionPercent = Math.round(((currentQIndex) / totalQs) * 100);
+  const questionPercent = totalQs > 0 ? Math.round(((currentQIndex) / totalQs) * 100) : 0;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
@@ -566,7 +632,17 @@ export default function AssessmentRunner({ user, onNavigate, soundEnabled }: Ass
       </div>
 
       {/* Center Assessment Question Card */}
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-10 shadow-sm relative overflow-hidden">
+      {activeModule.id === "attention" || activeModule.id === "crisis" ? (
+        <div className="rounded-3xl border border-slate-200 bg-white shadow-sm relative overflow-hidden" style={{ height: "650px" }}>
+          <iframe 
+            src={activeModule.id === "attention" ? "/asat/index.html" : "/crisis-dispatcher/index.html"} 
+            className="w-full h-full border-0" 
+            title={`${activeModule.name} Capsule`}
+          />
+        </div>
+      ) : (
+      <>
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-10 shadow-sm relative overflow-hidden">
         
         {/* Loading overlay during submitting feedback */}
         <AnimatePresence>
@@ -875,9 +951,16 @@ export default function AssessmentRunner({ user, onNavigate, soundEnabled }: Ass
         {(activeModule.id !== "processing-speed" || currentQuestion.type === "choice") ? (
           <button
             onClick={handleSubmit}
-            disabled={showSequence || showGridTarget || isAnswering || !selectedAnswer}
+            disabled={
+              showSequence || 
+              showGridTarget || 
+              isAnswering || 
+              (currentQuestion.type === "memory-span" ? !userSequenceInput.trim() : 
+               currentQuestion.type === "grid-pattern" ? gridSelectedCells.length === 0 : 
+               !selectedAnswer)
+            }
             className={`flex items-center gap-1.5 rounded-xl bg-blue-600 px-6 py-3 text-xs font-bold text-white transition-all hover:bg-blue-700 shadow-md shadow-blue-500/15 ${
-              (showSequence || showGridTarget || !selectedAnswer) ? "opacity-40 cursor-not-allowed" : ""
+              (showSequence || showGridTarget || (currentQuestion.type === "memory-span" ? !userSequenceInput.trim() : currentQuestion.type === "grid-pattern" ? gridSelectedCells.length === 0 : !selectedAnswer)) ? "opacity-40 cursor-not-allowed" : ""
             }`}
           >
             <span>Submit Response</span>
@@ -889,6 +972,8 @@ export default function AssessmentRunner({ user, onNavigate, soundEnabled }: Ass
           </div>
         )}
       </div>
+      </>
+      )}
 
     </div>
   );

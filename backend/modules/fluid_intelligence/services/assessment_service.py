@@ -67,7 +67,12 @@ class FluidIntelligenceAssessmentService:
             if is_correct:
                 feedback = "Correct! The pattern matches the rule."
             else:
-                feedback = f"Incorrect. The correct answer was {puzzle.question.correct_option_id}."
+                try:
+                    idx = next(i for i, opt in enumerate(puzzle.question.options) if opt.option_id == puzzle.question.correct_option_id)
+                    option_letter = chr(65 + idx)
+                    feedback = f"Incorrect. The correct answer was Option {option_letter}."
+                except StopIteration:
+                    feedback = f"Incorrect. The correct answer was {puzzle.question.correct_option_id}."
         self.repository.record_answer(session_id, question_id, answer, is_correct, duration_ms, difficulty)
         return {"isCorrect": is_correct, "feedback": feedback}
 
@@ -75,15 +80,19 @@ class FluidIntelligenceAssessmentService:
         assessment = self._build_assessment(session_id)
         raw_responses = self.repository.responses(session_id)
         raw_events = self.repository.events(session_id)
-        responses_map = {r.item_id: r.response for r in raw_responses}
+        
+        valid_puzzle_ids = {p.puzzle_id for p in assessment.puzzles}
+        responses_map = {r.item_id: r.response for r in raw_responses if r.item_id in valid_puzzle_ids}
+        
         events = []
         for e in raw_events:
-            events.append(InteractionEvent(
-                event_type=EventType.ANSWER_SUBMITTED,
-                puzzle_id=e.payload.get("item_id"),
-                reaction_time_ms=e.payload.get("reaction_time_ms"),
-                difficulty=e.payload.get("difficulty")
-            ))
+            if e.payload.get("item_id") in valid_puzzle_ids:
+                events.append(InteractionEvent(
+                    event_type=EventType.ANSWER_SUBMITTED,
+                    puzzle_id=e.payload.get("item_id"),
+                    reaction_time_ms=e.payload.get("reaction_time_ms"),
+                    difficulty=e.payload.get("difficulty")
+                ))
         score_report = self.scorer.score(assessment, responses_map, events)
         analytics_report = self.analytics.analyze(assessment, responses_map, events)
         combined_payload = {"score": score_report.to_dict(), "analytics": analytics_report.to_dict()}

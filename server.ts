@@ -5,6 +5,7 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import { execFile } from "child_process";
 import { QUESTIONS_DATA } from "./src/config/questionsData";
+import { calculateScore } from "./backend/crisisScoringEngine";
 
 dotenv.config();
 
@@ -12,6 +13,11 @@ const app = express();
 const PORT = 3000;
 
 app.use(express.json());
+
+// Dummy start handler for crisis module to prevent proxy errors
+app.post("/api/modules/crisis/start", (req, res) => {
+  res.json({ status: "success", totalQuestions: 0, questions: [] });
+});
 
 // Proxy all API modules requests to the Python backend on port 8000
 app.all("/api/modules/*", async (req, res) => {
@@ -28,16 +34,63 @@ app.all("/api/modules/*", async (req, res) => {
     delete headers["content-length"];
 
     let proxyBody = req.body;
+    let isCorrectEval = undefined;
+    let feedbackStrEval = undefined;
+
     if (req.method !== "GET" && req.method !== "HEAD" && req.body) {
       proxyBody = { ...req.body };
+      
+      const moduleId = req.originalUrl.split("/")[3]; // /api/modules/:id/...
+      const endpoint = req.originalUrl.split("/")[4];
+
+      if (proxyBody.studentId) {
+        proxyBody.student_id = String(proxyBody.studentId);
+        delete proxyBody.studentId;
+      }
+      
+      if (proxyBody.answers && endpoint === "finish" && moduleId === "gsm") {
+        const asatAns = proxyBody.answers.find((a: any) => a.questionId === "asat_metrics");
+        if (asatAns) {
+          try {
+            const payload = JSON.parse(asatAns.answer);
+            proxyBody.scores = payload.scores;
+            proxyBody.module_results = payload.moduleResults || payload.module_results;
+          } catch(e) {}
+        }
+        delete proxyBody.answers;
+      }
+      
       if (proxyBody.sessionId) {
         proxyBody.session_id = proxyBody.sessionId;
         delete proxyBody.sessionId;
       }
+      
       if (proxyBody.answerPayload) {
         proxyBody.question_id = proxyBody.answerPayload.questionId;
         proxyBody.answer = proxyBody.answerPayload.answer;
         proxyBody.duration_ms = proxyBody.answerPayload.durationMs || 0;
+        
+        // Evaluate answer
+        if (endpoint === "answer" && QUESTIONS_DATA[moduleId]) {
+          const questions = QUESTIONS_DATA[moduleId] || [];
+          const question = questions.find((q: any) => q.id === proxyBody.question_id);
+          
+          isCorrectEval = question 
+            ? question.correctAnswer?.toLowerCase().trim() === proxyBody.answer.toLowerCase().trim()
+            : false;
+            
+          proxyBody.correct = isCorrectEval;
+          
+          feedbackStrEval = isCorrectEval ? "Correct answer!" : `Incorrect. The correct answer was: ${question?.correctAnswer}`;
+          if (!isCorrectEval && question && question.svgOptions) {
+            const idx = question.svgOptions.findIndex((opt: any) => opt.id === question.correctAnswer);
+            if (idx !== -1) {
+              const optionLetter = String.fromCharCode(65 + idx);
+              feedbackStrEval = `Incorrect. The correct answer was Option ${optionLetter}`;
+            }
+          }
+        }
+        
         delete proxyBody.answerPayload;
       }
     }
@@ -51,6 +104,13 @@ app.all("/api/modules/*", async (req, res) => {
     });
 
     const data = await response.json();
+    
+    // Inject evaluation if we did it
+    if (isCorrectEval !== undefined) {
+      data.isCorrect = isCorrectEval;
+      data.feedback = feedbackStrEval;
+    }
+    
     res.status(response.status).json(data);
   } catch (error: any) {
     console.error("Proxy error forwarding to Python backend:", error);
@@ -163,6 +223,31 @@ app.post("/api/gemini/analyze", async (req, res) => {
 // API health endpoint
 app.get("/api/health", (req, res) => {
   res.json({ status: "healthy", timestamp: new Date().toISOString() });
+});
+
+// Crisis Dispatcher endpoints
+const crisisEvents = new Map<string, any[]>();
+
+app.post("/api/crisis/assessment/start", (req, res) => {
+  const sessionId = req.body.sessionId || `crisis_${Date.now()}`;
+  crisisEvents.set(sessionId, []);
+  res.json({ success: true, data: { session: { _id: sessionId, status: 'active' }, currentModule: 1 } });
+});
+
+app.post("/api/crisis/assessment/event", (req, res) => {
+  const { sessionId } = req.body;
+  if (!sessionId) return res.json({ success: false });
+  const events = crisisEvents.get(sessionId) || [];
+  events.push(req.body);
+  crisisEvents.set(sessionId, events);
+  res.json({ success: true });
+});
+
+app.post("/api/crisis/assessment/complete", (req, res) => {
+  const { sessionId, studentId } = req.body;
+  const events = crisisEvents.get(sessionId) || [];
+  const score = calculateScore(events, sessionId, studentId || 'unknown');
+  res.json({ success: true, score });
 });
 
 // Assessment endpoints

@@ -68,7 +68,8 @@ export default function ReportPage({ user, onNavigate }: ReportPageProps) {
       user.name,
       user.age || 21,
       user.gender || "Male",
-      session.moduleScores
+      session.moduleScores,
+      session.moduleMetrics
     );
     setReport(baselineReport);
 
@@ -276,29 +277,138 @@ export default function ReportPage({ user, onNavigate }: ReportPageProps) {
                     {/* Inject Detailed Telemetry here if it exists */}
                     {report.moduleMetrics && report.moduleMetrics[mod.id] && (
                       <div className="mt-4 pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
-                        {report.moduleMetrics[mod.id].analytics?.reasoning_efficiency !== undefined && (
-                          <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
-                            <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Reasoning Efficiency</span>
-                            <span className="font-mono font-bold text-blue-600">{Math.round(report.moduleMetrics[mod.id].analytics.reasoning_efficiency * 100)}%</span>
-                          </div>
-                        )}
-                        {report.moduleMetrics[mod.id].analytics?.rule_discovery_time_seconds !== undefined && (
-                          <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
-                            <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Discovery Time</span>
-                            <span className="font-mono font-bold text-emerald-600">{Math.round(report.moduleMetrics[mod.id].analytics.rule_discovery_time_seconds)}s</span>
-                          </div>
-                        )}
-                        {report.moduleMetrics[mod.id].correct_responses !== undefined && (
-                          <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
-                            <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Correct Answers</span>
-                            <span className="font-mono font-bold text-violet-600">{report.moduleMetrics[mod.id].correct_responses} / 20</span>
-                          </div>
-                        )}
-                        {report.moduleMetrics[mod.id].average_reaction_time_ms !== undefined && (
-                          <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
-                            <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Avg Reaction Time</span>
-                            <span className="font-mono font-bold text-rose-600">{Math.round(report.moduleMetrics[mod.id].average_reaction_time_ms)} ms</span>
-                          </div>
+                        {mod.id === "attention" && report.moduleMetrics[mod.id].scores ? (
+                          <>
+                            <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">ASAT Overall</span>
+                              <span className="font-mono font-bold text-blue-600">{report.moduleMetrics[mod.id].scores.overall} / 100</span>
+                            </div>
+                            <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Sustained Attn</span>
+                              <span className="font-mono font-bold text-emerald-600">{report.moduleMetrics[mod.id].scores.sustained}%</span>
+                            </div>
+                            <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Selective Attn</span>
+                              <span className="font-mono font-bold text-violet-600">{report.moduleMetrics[mod.id].scores.selective}%</span>
+                            </div>
+                            <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Divided Attn</span>
+                              <span className="font-mono font-bold text-amber-600">{report.moduleMetrics[mod.id].scores.divided}%</span>
+                            </div>
+                            <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Executive Func</span>
+                              <span className="font-mono font-bold text-rose-600">{report.moduleMetrics[mod.id].scores.executive}%</span>
+                            </div>
+                            {report.moduleMetrics[mod.id].moduleResults?.sustained?.hitRate && (
+                               <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                                 <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Hit Rate</span>
+                                 <span className="font-mono font-bold text-emerald-600">{report.moduleMetrics[mod.id].moduleResults.sustained.hitRate}%</span>
+                               </div>
+                            )}
+                            {report.moduleMetrics[mod.id].moduleResults?.sustained?.avgRT && (
+                               <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                                 <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Avg Reaction</span>
+                                 <span className="font-mono font-bold text-indigo-600">{report.moduleMetrics[mod.id].moduleResults.sustained.avgRT}ms</span>
+                               </div>
+                            )}
+                          </>
+                        ) : mod.id === "gsm" && report.moduleMetrics[mod.id].sub_scores ? (
+                          <>
+                            <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Auditory Memory</span>
+                              <span className="font-mono font-bold text-blue-600">{report.moduleMetrics[mod.id].sub_scores.auditory_memory}%</span>
+                            </div>
+                            <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Visual Memory</span>
+                              <span className="font-mono font-bold text-emerald-600">{report.moduleMetrics[mod.id].sub_scores.visual_memory}%</span>
+                            </div>
+                            <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Interference</span>
+                              <span className="font-mono font-bold text-violet-600">{report.moduleMetrics[mod.id].sub_scores.interference_resistance}%</span>
+                            </div>
+                            <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Sequential</span>
+                              <span className="font-mono font-bold text-amber-600">{report.moduleMetrics[mod.id].sub_scores.sequential_recall}%</span>
+                            </div>
+                          </>
+                        ) : mod.id === "gf" ? (
+                          <>
+                            {report.moduleMetrics[mod.id].score?.percentile !== undefined && (
+                              <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Percentile Rank</span>
+                                <span className="font-mono font-bold text-blue-600">{report.moduleMetrics[mod.id].score.percentile}th</span>
+                              </div>
+                            )}
+                            {report.moduleMetrics[mod.id].analytics?.accuracy !== undefined && (
+                              <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Accuracy</span>
+                                <span className="font-mono font-bold text-emerald-600">{Math.round(report.moduleMetrics[mod.id].analytics.accuracy * 100)}%</span>
+                              </div>
+                            )}
+                            {report.moduleMetrics[mod.id].score?.confidence_score !== undefined && (
+                              <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Confidence Score</span>
+                                <span className="font-mono font-bold text-violet-600">{Math.round(report.moduleMetrics[mod.id].score.confidence_score)}%</span>
+                              </div>
+                            )}
+                            {report.moduleMetrics[mod.id].analytics?.reasoning_efficiency !== undefined && (
+                              <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Reasoning Efficiency</span>
+                                <span className="font-mono font-bold text-blue-600">{Math.round(report.moduleMetrics[mod.id].analytics.reasoning_efficiency * 100)}%</span>
+                              </div>
+                            )}
+                            {report.moduleMetrics[mod.id].analytics?.rule_discovery_time_seconds !== undefined && (
+                              <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Discovery Time</span>
+                                <span className="font-mono font-bold text-emerald-600">{Math.round(report.moduleMetrics[mod.id].analytics.rule_discovery_time_seconds)}s</span>
+                              </div>
+                            )}
+                            {report.moduleMetrics[mod.id].analytics?.exploration !== undefined && (
+                              <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Exploration Rate</span>
+                                <span className="font-mono font-bold text-amber-600">{Math.round(report.moduleMetrics[mod.id].analytics.exploration * 100)}%</span>
+                              </div>
+                            )}
+                            {report.moduleMetrics[mod.id].analytics?.persistence !== undefined && (
+                              <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Persistence</span>
+                                <span className="font-mono font-bold text-rose-600">{Math.round(report.moduleMetrics[mod.id].analytics.persistence * 100)}%</span>
+                              </div>
+                            )}
+                            {report.moduleMetrics[mod.id].analytics?.strategy_shifts !== undefined && (
+                              <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Strategy Shifts</span>
+                                <span className="font-mono font-bold text-indigo-600">{report.moduleMetrics[mod.id].analytics.strategy_shifts}</span>
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            {report.moduleMetrics[mod.id].analytics?.reasoning_efficiency !== undefined && (
+                              <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Reasoning Efficiency</span>
+                                <span className="font-mono font-bold text-blue-600">{Math.round(report.moduleMetrics[mod.id].analytics.reasoning_efficiency * 100)}%</span>
+                              </div>
+                            )}
+                            {report.moduleMetrics[mod.id].analytics?.rule_discovery_time_seconds !== undefined && (
+                              <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Discovery Time</span>
+                                <span className="font-mono font-bold text-emerald-600">{Math.round(report.moduleMetrics[mod.id].analytics.rule_discovery_time_seconds)}s</span>
+                              </div>
+                            )}
+                            {report.moduleMetrics[mod.id].correct_responses !== undefined && (
+                              <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Correct Answers</span>
+                                <span className="font-mono font-bold text-violet-600">{report.moduleMetrics[mod.id].correct_responses} / 20</span>
+                              </div>
+                            )}
+                            {report.moduleMetrics[mod.id].average_reaction_time_ms !== undefined && (
+                              <div className="bg-white p-2.5 rounded-lg border border-slate-100 shadow-sm">
+                                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block mb-1">Avg Reaction Time</span>
+                                <span className="font-mono font-bold text-rose-600">{Math.round(report.moduleMetrics[mod.id].average_reaction_time_ms)} ms</span>
+                              </div>
+                            )}
+                          </>
                         )}
                       </div>
                     )}

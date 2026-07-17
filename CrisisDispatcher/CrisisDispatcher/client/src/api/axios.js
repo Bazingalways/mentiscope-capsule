@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'https://crisisdispatcher.onrender.com/api',
+  baseURL: '/api/crisis',
   headers: {
     'Content-Type': 'application/json',
   },

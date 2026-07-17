@@ -13,10 +13,10 @@ export const MODULE_CONFIGS: ModuleConfig[] = [
   },
   {
     id: "gsm",
-    name: "Working Memory (GSM)",
-    description: "Measures visual and auditory short-term recall using progressive span recall challenges.",
+    name: "Working Memory (GSM) — Classroom Scenario Recall",
+    description: "Measures auditory recall, visual grid memory, interference resistance, and sequential updating via the Classroom Scenario Recall (CSR) task battery.",
     icon: "Activity",
-    apiBaseUrl: "/api/modules/gsm",
+    apiBaseUrl: "/api/modules/csr",
     estimatedTime: "5 mins",
     color: "teal",
     enabled: true
@@ -69,6 +69,16 @@ export const MODULE_CONFIGS: ModuleConfig[] = [
     apiBaseUrl: "/api/modules/processing-speed",
     estimatedTime: "3 mins",
     color: "emerald",
+    enabled: true
+  },
+  {
+    id: "crisis",
+    name: "Emotional Regulation",
+    description: "Evaluates emotional regulation, stress tolerance, and decision-making under crisis scenarios.",
+    icon: "ShieldAlert",
+    apiBaseUrl: "/api/crisis",
+    estimatedTime: "8 mins",
+    color: "rose",
     enabled: true
   }
 ];
