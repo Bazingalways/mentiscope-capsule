@@ -19,9 +19,13 @@ JsonScalar: TypeAlias = str | int | float | bool | None
 JsonValue: TypeAlias = JsonScalar | list["JsonValue"] | dict[str, "JsonValue"]
 
 
+import threading
+_local_state = threading.local()
+
 def _identifier(prefix: str) -> str:
     """Return a compact, collision-resistant domain identifier."""
-
+    if hasattr(_local_state, "prng") and _local_state.prng is not None:
+        return f"{prefix}_{uuid.UUID(int=_local_state.prng.getrandbits(128)).hex}"
     return f"{prefix}_{uuid.uuid4().hex}"
 
 

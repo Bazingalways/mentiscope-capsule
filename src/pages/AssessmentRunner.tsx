@@ -71,7 +71,7 @@ export default function AssessmentRunner({ user, onNavigate, soundEnabled }: Ass
 
   // 2. Timer management
   useEffect(() => {
-    if (activeModule && !transitioningModule && timeLeft > 0 && activeModule.id !== "attention") {
+    if (activeModule && !transitioningModule && timeLeft > 0 && activeModule.id !== "attention" && activeModule.id !== "quantitative") {
       timerIntervalRef.current = setInterval(() => {
         setTimeLeft((prev) => {
           if (prev <= 1) {
@@ -347,14 +347,18 @@ export default function AssessmentRunner({ user, onNavigate, soundEnabled }: Ass
     AssessmentService.saveSession(updatedSess);
 
     // Show instant visual response feedback shortly (helps the SaaS premium feel)
-    setFeedback({
-      isCorrect: response.isCorrect,
-      text: response.feedback || ""
-    });
+    if (activeModule.id !== "processing-speed") {
+      setFeedback({
+        isCorrect: response.isCorrect,
+        text: response.feedback || ""
+      });
 
-    if (soundEnabled) {
-      playFeedbackTone(response.isCorrect ? "correct" : "wrong");
+      if (soundEnabled) {
+        playFeedbackTone(response.isCorrect ? "correct" : "wrong");
+      }
     }
+
+    const delayMs = activeModule.id === "processing-speed" ? 150 : 1200;
 
     setTimeout(() => {
       setIsAnswering(false);
@@ -370,7 +374,7 @@ export default function AssessmentRunner({ user, onNavigate, soundEnabled }: Ass
           loadQuestion(questions[nextQIndex]);
         }
       }
-    }, 1200);
+    }, delayMs);
   };
 
   // 8.1 Submit Question Response (standard modules)
@@ -560,7 +564,7 @@ export default function AssessmentRunner({ user, onNavigate, soundEnabled }: Ass
   }
 
   if (!activeModule || !session) return null;
-  if (!currentQuestion && activeModule.id !== "crisis") return null;
+  if (!currentQuestion && activeModule.id !== "crisis" && activeModule.id !== "quantitative") return null;
 
   const currentQIndex = session.currentQuestionIndex;
   const totalQs = totalQuestions;
@@ -594,10 +598,12 @@ export default function AssessmentRunner({ user, onNavigate, soundEnabled }: Ass
             </div>
           )}
 
-          <div className="flex items-center gap-1 bg-slate-50 border border-slate-200/60 px-2.5 py-1.5 rounded-lg text-slate-500 font-mono">
-            <Timer className="h-3.5 w-3.5" />
-            <span>{formatTime(timeLeft)}</span>
-          </div>
+          {activeModule.id !== "quantitative" && activeModule.id !== "attention" && (
+            <div className="flex items-center gap-1 bg-slate-50 border border-slate-200/60 px-2.5 py-1.5 rounded-lg text-slate-500 font-mono">
+              <Timer className="h-3.5 w-3.5" />
+              <span>{formatTime(timeLeft)}</span>
+            </div>
+          )}
 
           <div className="text-slate-400">
             Question <span className="text-slate-800 font-bold">{currentQIndex + 1}</span> of <span className="text-slate-800 font-bold">{totalQs}</span>
@@ -632,10 +638,10 @@ export default function AssessmentRunner({ user, onNavigate, soundEnabled }: Ass
       </div>
 
       {/* Center Assessment Question Card */}
-      {activeModule.id === "attention" || activeModule.id === "crisis" ? (
+      {activeModule.id === "attention" || activeModule.id === "crisis" || activeModule.id === "quantitative" ? (
         <div className="rounded-3xl border border-slate-200 bg-white shadow-sm relative overflow-hidden" style={{ height: "650px" }}>
           <iframe 
-            src={activeModule.id === "attention" ? "/asat/index.html" : "/crisis-dispatcher/index.html"} 
+            src={activeModule.id === "attention" ? "/asat/index.html" : (activeModule.id === "crisis" ? "/crisis-dispatcher/index.html" : "/quantitative-ability/index.html")} 
             className="w-full h-full border-0" 
             title={`${activeModule.name} Capsule`}
           />

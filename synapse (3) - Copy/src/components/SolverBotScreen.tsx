@@ -259,9 +259,9 @@ export const SolverBotScreen: React.FC = () => {
     if (routeAnimStep >= 0 && routeAnimStep <= userPath.length) {
       const interval = setTimeout(() => {
         setRouteAnimStep((prev) => prev + 1);
-      }, 300);
+      }, 50);
       return () => clearTimeout(interval);
-    } else if (routeAnimStep > userPath.length) {
+    } else if (routeAnimStep > userPath.length && !routeSuccess) {
       setRouteSuccess(true);
       onLog('Route navigation completed successfully', 'SUCCESS', 'Navigation drone reached Target Core with nominal efficiency', { userPath });
       if (sessionId && questionId) {
@@ -292,7 +292,7 @@ export const SolverBotScreen: React.FC = () => {
         onComplete('solver-route', 350);
       }
     }
-  }, [routeAnimStep, userPath, onComplete, onLog, sessionId, questionId, startTime, idleTimeMs]);
+  }, [routeAnimStep, userPath, onComplete, onLog, sessionId, questionId, startTime, idleTimeMs, routeSuccess]);
 
   const handleResetRoute = () => {
     setUserPath([]);

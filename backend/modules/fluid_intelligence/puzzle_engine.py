@@ -162,19 +162,16 @@ class AssessmentBuilder:
         if not self._levels:
             self.with_progression()
             
-        import uuid
         import random
-        original_uuid4 = uuid.uuid4
+        from .models import _local_state
         prng = random.Random(self.seed)
-        def deterministic_uuid4():
-            return uuid.UUID(int=prng.getrandbits(128))
-        uuid.uuid4 = deterministic_uuid4
+        _local_state.prng = prng
         
         try:
             generator = PuzzleGenerator(self.config, self.seed)
             metadata = AssessmentMetadata(self._title, self._version, generator_seed=self.seed)
             return Assessment(metadata, tuple(generator.generate(level) for level in self._levels))
         finally:
-            uuid.uuid4 = original_uuid4
+            _local_state.prng = None
 
 __all__ = ["AssessmentBuilder", "DistractorGenerator", "PuzzleGenerator"]

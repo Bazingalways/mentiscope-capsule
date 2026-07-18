@@ -143,8 +143,8 @@ export const AssessmentProvider: React.FC<{ children: ReactNode }> = ({ children
           [moduleName]: newScore
         };
         
-        const scoresArr = Object.values(newSubScores);
-        const newNormalizedScore = Math.round(scoresArr.reduce((a, b) => a + (b as number), 0) / scoresArr.length);
+        const scoresArr = Object.values(newSubScores) as number[];
+        const newNormalizedScore = Math.round(scoresArr.reduce((a, b) => a + b, 0) / scoresArr.length);
         
         nextSessionScores = {
           ...baseScores,
@@ -169,7 +169,20 @@ export const AssessmentProvider: React.FC<{ children: ReactNode }> = ({ children
 
     if (screen === 'solver-route' || screen === 'neural-core' || screen === 'pattern-bot' || screen === 'decision-core' || screen === 'vision-bot' || screen === 'analytics-core') {
       setTimeout(() => {
+        // Just show success screen like original
         setCurrentScreen('success');
+        
+        // Also notify the parent platform if embedded, so it can log completion in the platform
+        if (window.parent !== window) {
+          window.parent.postMessage({
+            type: "ASSESSMENT_COMPLETED",
+            payload: {
+              scores: { overall: sessionScores ? sessionScores.normalizedScore : 100 },
+              metrics: sessionScores ? sessionScores.subScores : {},
+              module: "quantitative"
+            }
+          }, '*');
+        }
       }, 1000);
     }
   };

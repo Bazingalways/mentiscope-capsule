@@ -18,6 +18,7 @@ export default defineConfig(() => {
       proxy: {
         '/api/modules/processing-speed': 'http://localhost:8000',
         '/api/modules/csr': 'http://localhost:8000',
+        '/api/quantitative': 'http://localhost:8000',
       },
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},

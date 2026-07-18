@@ -187,7 +187,7 @@ export default function StudentDashboard({ user, onNavigate, onStartAssessment }
                           Module Telemetry
                         </h4>
                         <div className="grid grid-cols-2 gap-3 text-[11px]">
-                          {metrics.score?.percentile && (
+                          {metrics.score?.percentile !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Percentile Rank</span>
                               <span className="font-bold text-blue-700">{metrics.score.percentile}th</span>
@@ -242,7 +242,7 @@ export default function StudentDashboard({ user, onNavigate, onStartAssessment }
                           {metrics.correct_responses !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Correct Responses</span>
-                              <span className="font-bold text-emerald-600">{metrics.correct_responses} / 20</span>
+                              <span className="font-bold text-emerald-600">{metrics.correct_responses} / {metrics.correct_responses + (metrics.commission_errors || 0) + (metrics.omission_errors || 0)}</span>
                             </div>
                           )}
                           {metrics.commission_errors !== undefined && (

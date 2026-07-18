@@ -80,5 +80,15 @@ export const MODULE_CONFIGS: ModuleConfig[] = [
     estimatedTime: "8 mins",
     color: "rose",
     enabled: true
+  },
+  {
+    id: "quantitative",
+    name: "Quantitative Ability",
+    description: "Evaluates mathematical reasoning and numerical problem solving.",
+    icon: "Calculator",
+    apiBaseUrl: "/api/quantitative",
+    estimatedTime: "5 mins",
+    color: "indigo",
+    enabled: true
   }
 ];
