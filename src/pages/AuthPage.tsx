@@ -54,7 +54,7 @@ export default function AuthPage({ onLoginSuccess, onNavigate }: AuthPageProps) 
     setError(null);
     setMessage(null);
     if (role === UserRole.STUDENT) {
-      setLoginEmail("alex.mercer@candidate.edu");
+      setLoginEmail("student@university.edu");
       setLoginPassword("student123");
       setActiveTab("student-login");
     } else if (role === UserRole.INTERN) {
@@ -278,7 +278,7 @@ export default function AuthPage({ onLoginSuccess, onNavigate }: AuthPageProps) 
                         required
                         value={loginEmail}
                         onChange={(e) => setLoginEmail(e.target.value)}
-                        placeholder="alex.mercer@candidate.edu"
+                        placeholder="student@university.edu"
                         className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
                       />
                     </div>
@@ -434,7 +434,7 @@ export default function AuthPage({ onLoginSuccess, onNavigate }: AuthPageProps) 
                       required
                       value={regForm.name}
                       onChange={(e) => setRegForm({ ...regForm, name: e.target.value })}
-                      placeholder="Alex Mercer"
+                      placeholder="John Doe"
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
                     />
                   </div>
@@ -620,7 +620,7 @@ export default function AuthPage({ onLoginSuccess, onNavigate }: AuthPageProps) 
                       required
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
-                      placeholder="alex.mercer@candidate.edu"
+                      placeholder="student@university.edu"
                       className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
                     />
                   </div>

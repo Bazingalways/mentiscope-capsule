@@ -22,7 +22,7 @@ def generate_questions():
         seed = random.randint(0, 999999999)
         random.seed(seed)
         builder = AssessmentBuilder(seed=seed)
-        builder.with_progression(5)
+        builder.with_progression(20)
         assessment = builder.build()
         
         renderer = SVGRenderer()
@@ -64,7 +64,7 @@ def evaluate_assessment(seed, answers_payload):
     try:
         random.seed(seed)
         builder = AssessmentBuilder(seed=seed)
-        builder.with_progression(5)
+        builder.with_progression(20)
         assessment = builder.build()
         
         responses = {}

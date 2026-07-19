@@ -1,6 +1,7 @@
 from datetime import datetime
 import json
 import logging
+from functools import lru_cache
 
 from modules.fluid_intelligence.puzzle_engine import AssessmentBuilder
 from modules.fluid_intelligence.renderer import SVGRenderer
@@ -11,18 +12,22 @@ from modules.fluid_intelligence.repositories.assessment_repository import FluidI
 
 logger = logging.getLogger(__name__)
 
+@lru_cache(maxsize=128)
+def _get_cached_assessment(seed: str):
+    import hashlib
+    int_seed = int(hashlib.md5(seed.encode()).hexdigest(), 16) % (2**32)
+    builder = AssessmentBuilder()
+    return builder.__class__(seed=int_seed).with_progression().build()
+
 class FluidIntelligenceAssessmentService:
     def __init__(self, repository: FluidIntelligenceRepository):
         self.repository = repository
-        self.builder = AssessmentBuilder()
         self.renderer = SVGRenderer()
         self.scorer = AssessmentScorer()
         self.analytics = AnalyticsEngine()
 
     def _build_assessment(self, seed: str):
-        import hashlib
-        int_seed = int(hashlib.md5(seed.encode()).hexdigest(), 16) % (2**32)
-        return self.builder.__class__(seed=int_seed).with_progression().build()
+        return _get_cached_assessment(seed)
 
     def start(self, session_id: str, student_id: str | None) -> dict:
         self.repository.ensure_session(session_id, student_id)

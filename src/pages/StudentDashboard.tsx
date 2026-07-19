@@ -143,7 +143,7 @@ export default function StudentDashboard({ user, onNavigate, onStartAssessment }
               {MODULE_CONFIGS.map((mod, index) => {
                 const isCompleted = session && session.moduleScores[mod.id] !== undefined;
                 const isCurrent = session && index === session.currentModuleIndex && isSessionOngoing;
-                const metrics = session?.moduleMetrics?.[mod.id]?.data || session?.moduleMetrics?.[mod.id];
+                const metrics = session?.moduleMetrics?.[mod.id]?.metrics || session?.moduleMetrics?.[mod.id]?.data || session?.moduleMetrics?.[mod.id];
                 
                 return (
                   <React.Fragment key={mod.id}>
@@ -265,10 +265,10 @@ export default function StudentDashboard({ user, onNavigate, onStartAssessment }
                           )}
 
                           {/* Crisis / Emotional Regulation Metrics */}
-                          {metrics.gameplayStats?.emergenciesHandled !== undefined && (
+                          {metrics.gameplayStats?.incidentsResolved !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Emergencies Handled</span>
-                              <span className="font-bold text-emerald-600">{metrics.gameplayStats.emergenciesHandled}</span>
+                              <span className="font-bold text-emerald-600">{metrics.gameplayStats.incidentsResolved}</span>
                             </div>
                           )}
                           {metrics.dimensions?.stressTolerance !== undefined && (
@@ -277,16 +277,16 @@ export default function StudentDashboard({ user, onNavigate, onStartAssessment }
                               <span className="font-bold text-rose-600">{Math.round(metrics.dimensions.stressTolerance)} / 100</span>
                             </div>
                           )}
-                          {metrics.dimensions?.situationalAwareness !== undefined && (
+                          {metrics.dimensions?.recoveryResilience !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
-                              <span className="text-slate-500 block">Situational Awareness</span>
-                              <span className="font-bold text-blue-700">{Math.round(metrics.dimensions.situationalAwareness)} / 100</span>
+                              <span className="text-slate-500 block">Recovery Resilience</span>
+                              <span className="font-bold text-blue-700">{Math.round(metrics.dimensions.recoveryResilience)} / 100</span>
                             </div>
                           )}
-                          {metrics.dimensions?.cognitiveFlexibility !== undefined && (
+                          {metrics.dimensions?.decisionStability !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
-                              <span className="text-slate-500 block">Cognitive Flexibility</span>
-                              <span className="font-bold text-amber-600">{Math.round(metrics.dimensions.cognitiveFlexibility)} / 100</span>
+                              <span className="text-slate-500 block">Decision Stability</span>
+                              <span className="font-bold text-amber-600">{Math.round(metrics.dimensions.decisionStability)} / 100</span>
                             </div>
                           )}
                         </div>

@@ -19,104 +19,7 @@ app.post("/api/modules/crisis/start", (req, res) => {
   res.json({ status: "success", totalQuestions: 0, questions: [] });
 });
 
-// Proxy all API modules requests to the Python backend on port 8000
-app.all("/api/modules/*", async (req, res) => {
-  const targetUrl = `http://127.0.0.1:8000${req.originalUrl}`;
-  try {
-    const headers: Record<string, string> = {};
-    for (const [key, value] of Object.entries(req.headers)) {
-      if (typeof value === "string") {
-        headers[key] = value;
-      }
-    }
-    delete headers["host"];
-    delete headers["expect"];
-    delete headers["content-length"];
 
-    let proxyBody = req.body;
-    let isCorrectEval = undefined;
-    let feedbackStrEval = undefined;
-
-    if (req.method !== "GET" && req.method !== "HEAD" && req.body) {
-      proxyBody = { ...req.body };
-      
-      const moduleId = req.originalUrl.split("/")[3]; // /api/modules/:id/...
-      const endpoint = req.originalUrl.split("/")[4];
-
-      if (proxyBody.studentId) {
-        proxyBody.student_id = String(proxyBody.studentId);
-        delete proxyBody.studentId;
-      }
-      
-      if (proxyBody.answers && endpoint === "finish" && moduleId === "gsm") {
-        const asatAns = proxyBody.answers.find((a: any) => a.questionId === "asat_metrics");
-        if (asatAns) {
-          try {
-            const payload = JSON.parse(asatAns.answer);
-            proxyBody.scores = payload.scores;
-            proxyBody.module_results = payload.moduleResults || payload.module_results;
-          } catch(e) {}
-        }
-        delete proxyBody.answers;
-      }
-      
-      if (proxyBody.sessionId) {
-        proxyBody.session_id = proxyBody.sessionId;
-        delete proxyBody.sessionId;
-      }
-      
-      if (proxyBody.answerPayload) {
-        proxyBody.question_id = proxyBody.answerPayload.questionId;
-        proxyBody.answer = proxyBody.answerPayload.answer;
-        proxyBody.duration_ms = proxyBody.answerPayload.durationMs || 0;
-        
-        // Evaluate answer
-        if (endpoint === "answer" && QUESTIONS_DATA[moduleId]) {
-          const questions = QUESTIONS_DATA[moduleId] || [];
-          const question = questions.find((q: any) => q.id === proxyBody.question_id);
-          
-          isCorrectEval = question 
-            ? question.correctAnswer?.toLowerCase().trim() === proxyBody.answer.toLowerCase().trim()
-            : false;
-            
-          proxyBody.correct = isCorrectEval;
-          
-          feedbackStrEval = isCorrectEval ? "Correct answer!" : `Incorrect. The correct answer was: ${question?.correctAnswer}`;
-          if (!isCorrectEval && question && question.svgOptions) {
-            const idx = question.svgOptions.findIndex((opt: any) => opt.id === question.correctAnswer);
-            if (idx !== -1) {
-              const optionLetter = String.fromCharCode(65 + idx);
-              feedbackStrEval = `Incorrect. The correct answer was Option ${optionLetter}`;
-            }
-          }
-        }
-        
-        delete proxyBody.answerPayload;
-      }
-    }
-
-    console.log("[PROXY] Forwarding to", targetUrl, "Body:", JSON.stringify(proxyBody));
-
-    const response = await fetch(targetUrl, {
-      method: req.method,
-      headers: headers,
-      body: req.method !== "GET" && req.method !== "HEAD" ? JSON.stringify(proxyBody) : undefined,
-    });
-
-    const data = await response.json();
-    
-    // Inject evaluation if we did it
-    if (isCorrectEval !== undefined) {
-      data.isCorrect = isCorrectEval;
-      data.feedback = feedbackStrEval;
-    }
-    
-    res.status(response.status).json(data);
-  } catch (error: any) {
-    console.error("Proxy error forwarding to Python backend:", error);
-    res.status(500).json({ error: "Failed to connect to backend", details: error.message });
-  }
-});
 
 // Initialize server-side Gemini client with recommended telemetry agent
 const getGeminiClient = () => {
@@ -255,17 +158,18 @@ const sessionQuestions = new Map<string, any>();
 
 app.post("/api/modules/:id/start", (req, res) => {
   const { id } = req.params;
-  const { sessionId } = req.body;
+  const { sessionId, session_id } = req.body;
+  const actualSessionId = sessionId || session_id;
   
   if (id === "gf") {
-    execFile("python", [path.join(process.cwd(), "backend", "gf_engine", "bridge.py")], (error, stdout, stderr) => {
+    execFile("python", [path.join(process.cwd(), "backend", "gf_engine", "bridge.py")], { maxBuffer: 1024 * 1024 * 50 }, (error, stdout, stderr) => {
       if (error) {
         console.error("Python bridge error:", stderr);
         return res.status(500).json({ status: "error", error: stderr });
       }
       try {
         const result = JSON.parse(stdout);
-        sessionQuestions.set(sessionId, { type: "gf", ...result });
+        sessionQuestions.set(actualSessionId, { type: "gf", ...result });
         res.json({ status: "success", totalQuestions: result.questions.length, questions: result.questions, seed: result.seed });
       } catch(e) {
         res.status(500).json({ status: "error", error: "Failed to parse bridge output" });
@@ -273,21 +177,24 @@ app.post("/api/modules/:id/start", (req, res) => {
     });
   } else {
     const questions = QUESTIONS_DATA[id] || [];
-    sessionQuestions.set(sessionId, { type: "static", questions });
+    sessionQuestions.set(actualSessionId, { type: "static", questions });
     res.json({ status: "success", totalQuestions: questions.length, questions });
   }
 });
 
 app.post("/api/modules/:id/answer", (req, res) => {
   const { id } = req.params;
-  const { sessionId, answerPayload } = req.body;
+  const { sessionId, answerPayload, session_id, question_id, answer } = req.body;
+  const actualSessionId = sessionId || session_id;
+  const actualQuestionId = answerPayload?.questionId || question_id;
+  const actualAnswer = answerPayload?.answer || answer;
   
-  const sessionData = sessionQuestions.get(sessionId) as any;
+  const sessionData = sessionQuestions.get(actualSessionId) as any;
   const questions = sessionData?.questions || [];
-  const question = questions.find((q: any) => q.id === answerPayload.questionId);
+  const question = questions.find((q: any) => q.id === actualQuestionId);
   
-  const isCorrect = question 
-    ? question.correctAnswer?.toLowerCase().trim() === answerPayload.answer.toLowerCase().trim()
+  const isCorrect = question && actualAnswer
+    ? question.correctAnswer?.toLowerCase().trim() === actualAnswer.toLowerCase().trim()
     : false;
     
   let feedbackStr = isCorrect ? "Correct answer!" : `Incorrect. The correct answer was: ${question?.correctAnswer}`;
@@ -309,9 +216,10 @@ app.post("/api/modules/:id/answer", (req, res) => {
 
 app.post("/api/modules/:id/finish", (req, res) => {
   const { id } = req.params;
-  const { sessionId, answers, seed: clientSeed } = req.body;
+  const { sessionId, session_id, answers, seed: clientSeed } = req.body;
+  const actualSessionId = sessionId || session_id;
   
-  const sessionData = sessionQuestions.get(sessionId) as any;
+  const sessionData = sessionQuestions.get(actualSessionId) as any;
   const questions = sessionData?.questions || [];
   
   if (id === "gf") {
@@ -320,7 +228,7 @@ app.post("/api/modules/:id/finish", (req, res) => {
       return res.status(500).json({ status: "error", error: "Session seed not found", scorePercentage: 0 });
     }
     
-    const child = execFile("python", [path.join(process.cwd(), "backend", "gf_engine", "bridge.py"), "--evaluate", seed.toString()], (error, stdout, stderr) => {
+    const child = execFile("python", [path.join(process.cwd(), "backend", "gf_engine", "bridge.py"), "--evaluate", seed.toString()], { maxBuffer: 1024 * 1024 * 50 }, (error, stdout, stderr) => {
       if (error) {
         console.error("Python bridge evaluate error:", stderr);
         return res.status(500).json({ status: "error", error: stderr });
@@ -360,6 +268,106 @@ app.post("/api/modules/:id/finish", (req, res) => {
   
   const scorePercentage = questions.length > 0 ? Math.round((correctCount / questions.length) * 100) : 0;
   res.json({ status: "success", scorePercentage });
+});
+
+// Proxy all API modules requests to the Python backend on port 8000
+// Placed AFTER the specific module endpoints so it acts as a fallback
+app.all("/api/modules/*", async (req, res) => {
+  const targetUrl = `http://127.0.0.1:8000${req.originalUrl}`;
+  try {
+    const headers: Record<string, string> = {};
+    for (const [key, value] of Object.entries(req.headers)) {
+      if (typeof value === "string") {
+        headers[key] = value;
+      }
+    }
+    delete headers["host"];
+    delete headers["expect"];
+    delete headers["content-length"];
+
+    let proxyBody = req.body;
+    let isCorrectEval = undefined;
+    let feedbackStrEval = undefined;
+
+    if (req.method !== "GET" && req.method !== "HEAD" && req.body) {
+      proxyBody = { ...req.body };
+      
+      const moduleId = req.originalUrl.split("/")[3]; // /api/modules/:id/...
+      const endpoint = req.originalUrl.split("/")[4];
+
+      if (proxyBody.studentId) {
+        proxyBody.student_id = String(proxyBody.studentId);
+        delete proxyBody.studentId;
+      }
+      
+      if (proxyBody.answers && endpoint === "finish" && moduleId === "gsm") {
+        const asatAns = proxyBody.answers.find((a: any) => a.questionId === "asat_metrics");
+        if (asatAns) {
+          try {
+            const payload = JSON.parse(asatAns.answer);
+            proxyBody.scores = payload.scores;
+            proxyBody.module_results = payload.moduleResults || payload.module_results;
+          } catch(e) {}
+        }
+        delete proxyBody.answers;
+      }
+      
+      if (proxyBody.sessionId) {
+        proxyBody.session_id = proxyBody.sessionId;
+        delete proxyBody.sessionId;
+      }
+      
+      if (proxyBody.answerPayload) {
+        proxyBody.question_id = proxyBody.answerPayload.questionId;
+        proxyBody.answer = proxyBody.answerPayload.answer;
+        proxyBody.duration_ms = proxyBody.answerPayload.durationMs || 0;
+        
+        // Evaluate answer
+        if (endpoint === "answer" && QUESTIONS_DATA[moduleId]) {
+          const questions = QUESTIONS_DATA[moduleId] || [];
+          const question = questions.find((q: any) => q.id === proxyBody.question_id);
+          
+          isCorrectEval = question 
+            ? question.correctAnswer?.toLowerCase().trim() === proxyBody.answer.toLowerCase().trim()
+            : false;
+            
+          proxyBody.correct = isCorrectEval;
+          
+          feedbackStrEval = isCorrectEval ? "Correct answer!" : `Incorrect. The correct answer was: ${question?.correctAnswer}`;
+          if (!isCorrectEval && question && question.svgOptions) {
+            const idx = question.svgOptions.findIndex((opt: any) => opt.id === question.correctAnswer);
+            if (idx !== -1) {
+              const optionLetter = String.fromCharCode(65 + idx);
+              feedbackStrEval = `Incorrect. The correct answer was Option ${optionLetter}`;
+            }
+          }
+        }
+        
+        delete proxyBody.answerPayload;
+      }
+    }
+
+    console.log("[PROXY] Forwarding to", targetUrl, "Body:", JSON.stringify(proxyBody));
+
+    const response = await fetch(targetUrl, {
+      method: req.method,
+      headers: headers,
+      body: req.method !== "GET" && req.method !== "HEAD" ? JSON.stringify(proxyBody) : undefined,
+    });
+
+    const data = await response.json();
+    
+    // Inject evaluation if we did it
+    if (isCorrectEval !== undefined) {
+      data.isCorrect = isCorrectEval;
+      data.feedback = feedbackStrEval;
+    }
+    
+    res.status(response.status).json(data);
+  } catch (error: any) {
+    console.error("Proxy error forwarding to Python backend:", error);
+    res.status(500).json({ error: "Failed to connect to backend", details: error.message });
+  }
 });
 
 // Setup dev server or static file handlers

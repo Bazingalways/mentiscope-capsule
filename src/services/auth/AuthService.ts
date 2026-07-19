@@ -1,6 +1,6 @@
 import { User, UserRole } from "../../types";
 
-const AUTH_USER_KEY = "mentiscope_auth_user";
+const AUTH_USER_KEY = "mentiscope_auth_user_v2";
 
 export class AuthService {
   static getCurrentUser(): User | null {
@@ -42,20 +42,27 @@ export class AuthService {
     console.log("[Auth API] POST /auth/student/login", { email, rememberMe });
     await new Promise((resolve) => setTimeout(resolve, 600));
 
-    // Simple simulation: creates a student profile
+    // Try to retrieve existing users from registration to preserve their full profile
+    const existing = localStorage.getItem(AUTH_USER_KEY);
+    if (existing) {
+        try {
+            const parsed = JSON.parse(existing) as User;
+            if (parsed.email === email) {
+                // If the email matches the registered user, log them in fully
+                return parsed;
+            }
+        } catch(e) {}
+    }
+
+    // If no existing user found, fallback to basic parsed name without mock demographic data
+    let name = email.split("@")[0].replace(/[^a-zA-Z0-9]/g, " ");
+    name = name.charAt(0).toUpperCase() + name.slice(1);
+
     const user: User = {
       id: "stud_demo_123",
-      name: "Alex Mercer",
+      name: name,
       email: email,
       role: UserRole.STUDENT,
-      age: 21,
-      gender: "Male",
-      state: "California",
-      education: "Undergraduate",
-      course: "Bachelor of Science",
-      specialization: "Cognitive Science",
-      previousExamPercentage: 88,
-      collegeType: "Public University",
       token: "jwt_student_mock_token_xyz"
     };
 

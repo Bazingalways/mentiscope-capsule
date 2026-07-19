@@ -94,7 +94,10 @@ export default function ReportPage({ user, onNavigate }: ReportPageProps) {
     // Simulate generation latency
     setTimeout(() => {
       setDownloading(false);
+      const originalTitle = document.title;
+      document.title = `Mentiscope_Report_${report?.studentName.replace(/\s+/g, '_')}`;
       window.print(); // triggers system printing layout natively, which supports PDF saving!
+      document.title = originalTitle;
     }, 1500);
   };
 
@@ -110,6 +113,16 @@ export default function ReportPage({ user, onNavigate }: ReportPageProps) {
     executive: "Exec. Planning",
     "processing-speed": "Proc. Speed"
   };
+
+  const getClassification = (score: number) => {
+    if (score >= 90) return { range: "Very Superior Intelligence Range", percentile: "95%" };
+    if (score >= 80) return { range: "Superior Intelligence Range", percentile: "82%" };
+    if (score >= 70) return { range: "High Average Intelligence Range", percentile: "65%" };
+    if (score >= 60) return { range: "Average Intelligence Range", percentile: "50%" };
+    if (score >= 50) return { range: "Below Average Intelligence Range", percentile: "30%" };
+    return { range: "Needs Intervention Range", percentile: "10%" };
+  };
+  const classification = getClassification(report.overallScore);
 
   const radarData = Object.keys(report.moduleScores).map(k => ({
     subject: moduleNamesShort[k] || k,
@@ -217,7 +230,7 @@ export default function ReportPage({ user, onNavigate }: ReportPageProps) {
                 <h3 className="font-bold text-slate-800 text-sm">Normative Performance Classification</h3>
               </div>
               <p className="text-xs leading-relaxed text-slate-500">
-                A cumulative score of <span className="font-semibold text-slate-800">{report.overallScore}</span> puts this candidate in the <span className="font-semibold text-slate-800">Superior Intelligence Range</span>, scoring above <span className="font-semibold text-slate-800">82%</span> of the global demographic baseline. Focus, response latencies, and planning matrices are within nominal standards.
+                A cumulative score of <span className="font-semibold text-slate-800">{report.overallScore}</span> puts this candidate in the <span className="font-semibold text-slate-800">{classification.range}</span>, scoring above <span className="font-semibold text-slate-800">{classification.percentile}</span> of the global demographic baseline. Focus, response latencies, and planning matrices are within nominal standards.
               </p>
             </div>
           </div>
@@ -493,19 +506,7 @@ export default function ReportPage({ user, onNavigate }: ReportPageProps) {
             </div>
           </div>
 
-          {/* Secure Lab Proctor Certification Footer info */}
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-            <h3 className="font-bold text-slate-800 text-sm">Laboratory Sign-off</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              This psychometric record is fully verified under institutional token credentials. Copies are submitted to your registered academic proctor.
-            </p>
-            <div className="border-t border-slate-100 pt-3 flex items-center justify-between text-xs text-slate-400">
-              <span>Proctor: Dr. Clara Oswald</span>
-              <span className="font-mono text-[10px] text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded font-bold">
-                SIGNED_OK
-              </span>
-            </div>
-          </div>
+
 
         </div>
 
