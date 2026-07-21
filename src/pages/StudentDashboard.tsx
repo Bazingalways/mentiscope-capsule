@@ -64,9 +64,20 @@ export default function StudentDashboard({ user, onNavigate, onStartAssessment }
         
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between relative z-10">
           <div className="space-y-2">
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-              Welcome back, {user.name}
-            </h1>
+            <div className="flex items-center gap-4">
+              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                Welcome back, {user.name}
+              </h1>
+              <button 
+                onClick={() => {
+                  AssessmentService.clearSession();
+                  window.location.reload();
+                }}
+                className="text-[10px] text-rose-500 hover:text-rose-700 font-semibold border border-rose-200 bg-rose-50 px-2 py-1 rounded transition-all active:scale-95 whitespace-nowrap"
+              >
+                Reset Session (Clear Cache)
+              </button>
+            </div>
             <p className="text-sm text-slate-500 dark:text-slate-400 max-w-xl leading-relaxed">
               You are signed in to the Candidate Cognitive Portal. Complete the sequential assessment capsule to generate your certified psychological profile report.
             </p>
@@ -213,54 +224,54 @@ export default function StudentDashboard({ user, onNavigate, onStartAssessment }
                           )}
                           
                           {/* Working Memory / CSR Metrics */}
-                          {metrics.sub_scores?.auditory_memory !== undefined && (
+                          {metrics.analytics?.sub_scores?.auditory_memory !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Auditory Memory</span>
-                              <span className="font-bold text-blue-700">{metrics.sub_scores.auditory_memory}%</span>
+                              <span className="font-bold text-blue-700">{metrics.analytics.sub_scores.auditory_memory}%</span>
                             </div>
                           )}
-                          {metrics.sub_scores?.visual_memory !== undefined && (
+                          {metrics.analytics?.sub_scores?.visual_memory !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Visual Memory</span>
-                              <span className="font-bold text-blue-700">{metrics.sub_scores.visual_memory}%</span>
+                              <span className="font-bold text-blue-700">{metrics.analytics.sub_scores.visual_memory}%</span>
                             </div>
                           )}
-                          {metrics.sub_scores?.interference_resistance !== undefined && (
+                          {metrics.analytics?.sub_scores?.interference_resistance !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Interference Resistance</span>
-                              <span className="font-bold text-blue-700">{metrics.sub_scores.interference_resistance}%</span>
+                              <span className="font-bold text-blue-700">{metrics.analytics.sub_scores.interference_resistance}%</span>
                             </div>
                           )}
-                          {metrics.sub_scores?.sequential_recall !== undefined && (
+                          {metrics.analytics?.sub_scores?.sequential_recall !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Sequential Recall</span>
-                              <span className="font-bold text-blue-700">{metrics.sub_scores.sequential_recall}%</span>
+                              <span className="font-bold text-blue-700">{metrics.analytics.sub_scores.sequential_recall}%</span>
                             </div>
                           )}
                           
                           {/* Processing Speed Metrics */}
-                          {metrics.correct_responses !== undefined && (
+                          {metrics.analytics?.correct_responses !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Correct Responses</span>
-                              <span className="font-bold text-emerald-600">{metrics.correct_responses} / {metrics.correct_responses + (metrics.commission_errors || 0) + (metrics.omission_errors || 0)}</span>
+                              <span className="font-bold text-emerald-600">{metrics.analytics.correct_responses} / {metrics.analytics.correct_responses + (metrics.analytics.commission_errors || 0) + (metrics.analytics.omission_errors || 0)}</span>
                             </div>
                           )}
-                          {metrics.commission_errors !== undefined && (
+                          {metrics.analytics?.commission_errors !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Commission Errors</span>
-                              <span className="font-bold text-rose-600">{metrics.commission_errors}</span>
+                              <span className="font-bold text-rose-600">{metrics.analytics.commission_errors}</span>
                             </div>
                           )}
-                          {metrics.average_reaction_time_ms !== undefined && (
+                          {metrics.analytics?.average_reaction_time_ms !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Avg Reaction Time</span>
-                              <span className="font-bold text-blue-700">{Math.round(metrics.average_reaction_time_ms)} ms</span>
+                              <span className="font-bold text-blue-700">{Math.round(metrics.analytics.average_reaction_time_ms)} ms</span>
                             </div>
                           )}
-                          {metrics.speed_accuracy_tradeoff !== undefined && (
+                          {metrics.analytics?.speed_accuracy_tradeoff !== undefined && (
                             <div className="bg-white p-2 rounded border border-slate-100">
                               <span className="text-slate-500 block">Speed-Accuracy</span>
-                              <span className="font-bold text-violet-700">{Math.round(metrics.speed_accuracy_tradeoff)}%</span>
+                              <span className="font-bold text-violet-700">{Math.round(metrics.analytics.speed_accuracy_tradeoff)}%</span>
                             </div>
                           )}
 

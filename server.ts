@@ -156,8 +156,10 @@ app.post("/api/crisis/assessment/complete", (req, res) => {
 // Assessment endpoints
 const sessionQuestions = new Map<string, any>();
 
-app.post("/api/modules/:id/start", (req, res) => {
+app.post("/api/modules/:id/start", (req, res, next) => {
   const { id } = req.params;
+  if (id === "csr" || id === "processing-speed") return next();
+
   const { sessionId, session_id } = req.body;
   const actualSessionId = sessionId || session_id;
   
@@ -182,8 +184,10 @@ app.post("/api/modules/:id/start", (req, res) => {
   }
 });
 
-app.post("/api/modules/:id/answer", (req, res) => {
+app.post("/api/modules/:id/answer", (req, res, next) => {
   const { id } = req.params;
+  if (id === "csr" || id === "processing-speed") return next();
+
   const { sessionId, answerPayload, session_id, question_id, answer } = req.body;
   const actualSessionId = sessionId || session_id;
   const actualQuestionId = answerPayload?.questionId || question_id;
@@ -214,8 +218,10 @@ app.post("/api/modules/:id/answer", (req, res) => {
   });
 });
 
-app.post("/api/modules/:id/finish", (req, res) => {
+app.post("/api/modules/:id/finish", (req, res, next) => {
   const { id } = req.params;
+  if (id === "csr" || id === "processing-speed") return next();
+
   const { sessionId, session_id, answers, seed: clientSeed } = req.body;
   const actualSessionId = sessionId || session_id;
   
