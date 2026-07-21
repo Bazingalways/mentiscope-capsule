@@ -466,7 +466,7 @@ export default function AssessmentRunner({ user, onNavigate, soundEnabled }: Ass
       },
       moduleMetrics: {
         ...(currentSess.moduleMetrics || {}),
-        [activeModule.id]: res.analytics || res.metrics || null
+        [activeModule.id]: res
       },
       currentModuleIndex: currentSess.currentModuleIndex + 1,
       currentQuestionIndex: 0

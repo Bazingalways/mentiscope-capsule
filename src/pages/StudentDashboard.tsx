@@ -379,7 +379,7 @@ export default function StudentDashboard({ user, onNavigate, onStartAssessment }
               <span>Assessment History</span>
             </h2>
             <p className="text-xs text-slate-400 dark:text-slate-500 leading-normal">
-              Download historical diagnostic reports reviewed by accredited lab proctors:
+              Download historical diagnostic reports:
             </p>
 
             <div className="space-y-3.5 pt-2">
@@ -405,7 +405,6 @@ export default function StudentDashboard({ user, onNavigate, onStartAssessment }
 
                   <div className="flex items-center justify-between text-[10px] text-slate-450 dark:text-slate-500">
                     <span>Time: {rep.duration}</span>
-                    <span className="truncate max-w-[120px]">Proctor: {rep.examiner}</span>
                   </div>
 
                   <button
