@@ -1,0 +1,78 @@
+{
+	"info": {
+		"_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+		"name": "MentiScope RIASEC Microservice API",
+		"description": "Postman Collection for testing the MentiScope RIASEC Career Interest microservice.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Start Session",
+			"request": {
+				"method": "POST",
+				"header": [{ "key": "Content-Type", "value": "application/json" }],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"student_id\": \"STUDENT_101\",\n  \"session_id\": \"SESS_TEST_001\",\n  \"module_id\": \"MOD_RIASEC\",\n  \"construct\": \"RIASEC\",\n  \"difficulty\": \"Standard\"\n}"
+				},
+				"url": {
+					"raw": "http://127.0.0.1:8001/api/start",
+					"protocol": "http",
+					"host": ["127", "0", "0", "1"],
+					"port": "8001",
+					"path": ["api", "start"]
+				}
+			}
+		},
+		{
+			"name": "2. Submit Answer",
+			"request": {
+				"method": "POST",
+				"header": [{ "key": "Content-Type", "value": "application/json" }],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"session_id\": \"SESS_TEST_001\",\n  \"item_id\": \"ITEM_R_SPACE_01\",\n  \"selected_option\": \"OPT_1\",\n  \"selected_dimension\": \"Realistic\",\n  \"reaction_time_ms\": 1420\n}"
+				},
+				"url": {
+					"raw": "http://127.0.0.1:8001/api/answer",
+					"protocol": "http",
+					"host": ["127", "0", "0", "1"],
+					"port": "8001",
+					"path": ["api", "answer"]
+				}
+			}
+		},
+		{
+			"name": "3. Finish Session",
+			"request": {
+				"method": "POST",
+				"header": [{ "key": "Content-Type", "value": "application/json" }],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"session_id\": \"SESS_TEST_001\"\n}"
+				},
+				"url": {
+					"raw": "http://127.0.0.1:8001/api/finish",
+					"protocol": "http",
+					"host": ["127", "0", "0", "1"],
+					"port": "8001",
+					"path": ["api", "finish"]
+				}
+			}
+		},
+		{
+			"name": "4. Get Session Results",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://127.0.0.1:8001/api/result/SESS_TEST_001",
+					"protocol": "http",
+					"host": ["127", "0", "0", "1"],
+					"port": "8001",
+					"path": ["api", "result", "SESS_TEST_001"]
+				}
+			}
+		}
+	]
+}
